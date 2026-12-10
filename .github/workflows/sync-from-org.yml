@@ -1,0 +1,91 @@
+name: Sync from Organization
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-from-org-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check upstream access
+        id: check
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          UPSTREAM_PRIVATE: "false"
+        run: |
+          if [ "$UPSTREAM_PRIVATE" = "true" ] && [ -z "$MIRROR_TOKEN" ]; then
+            echo "Upstream Gongaji-Apps/GONGAJI-WEB-CMS is private and MIRROR_TOKEN is not set yet. Skipping until MIRROR_TOKEN is added in Settings -> Secrets and variables -> Actions."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout personal repository
+        if: steps.check.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Sync branches and tags from Gongaji-Apps/GONGAJI-WEB-CMS
+        if: steps.check.outputs.run == 'true'
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ORG_URL="https://github.com/Gongaji-Apps/GONGAJI-WEB-CMS.git"
+          ORIGIN_URL="https://github.com/RANZEIN/GONGAJI-WEB-CMS.git"
+
+          PUSH_TOKEN="${MIRROR_TOKEN:-$GITHUB_TOKEN}"
+          PUSH_B64="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$PUSH_B64"
+          PUSH_HEADER="AUTHORIZATION: basic ${PUSH_B64}"
+
+          if [ -n "$MIRROR_TOKEN" ]; then
+            FETCH_HEADER="$PUSH_HEADER"
+          else
+            FETCH_HEADER=""
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -n "$FETCH_HEADER" ]; then
+            git -c "http.https://github.com/.extraheader=$FETCH_HEADER" fetch --prune "$ORG_URL" "+refs/heads/*:refs/remotes/org/*" "+refs/tags/*:refs/tags/*"
+          else
+            git fetch --prune "$ORG_URL" "+refs/heads/*:refs/remotes/org/*" "+refs/tags/*:refs/tags/*"
+          fi
+
+          if git show-ref --verify --quiet refs/remotes/org/main; then
+            if git merge-base --is-ancestor refs/remotes/org/main HEAD; then
+              echo "main is already up to date with Gongaji-Apps/GONGAJI-WEB-CMS."
+            else
+              echo "Merging updates from Gongaji-Apps/GONGAJI-WEB-CMS main..."
+              git merge --no-edit refs/remotes/org/main
+              git -c "http.https://github.com/.extraheader=$PUSH_HEADER" push "$ORIGIN_URL" HEAD:refs/heads/main
+            fi
+          fi
+
+          for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/org); do
+            branch="${ref#org/}"
+            if [ "$branch" = "main" ] || [ "$branch" = "HEAD" ]; then
+              continue
+            fi
+            org_sha="$(git rev-parse "$ref")"
+            cur_sha="$(git -c "http.https://github.com/.extraheader=$PUSH_HEADER" ls-remote "$ORIGIN_URL" "refs/heads/$branch" | awk '{print $1}')"
+            if [ "$org_sha" != "$cur_sha" ]; then
+              echo "Syncing branch $branch..."
+              git -c "http.https://github.com/.extraheader=$PUSH_HEADER" push --force "$ORIGIN_URL" "$ref:refs/heads/$branch"
+            fi
+          done
+
+          git -c "http.https://github.com/.extraheader=$PUSH_HEADER" push --tags "$ORIGIN_URL"
