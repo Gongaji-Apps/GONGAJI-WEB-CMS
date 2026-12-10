@@ -43,7 +43,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ORG_URL="https://github.com/Gongaji-Apps/GONGAJI-WEB-CMS.git"
-          ORIGIN_URL="https://github.com/RANZEIN/GONGAJI-WEB-CMS.git"
+          ORIGIN_URL="https://github.com/${GITHUB_REPOSITORY}.git"
 
           PUSH_TOKEN="${MIRROR_TOKEN:-$GITHUB_TOKEN}"
           PUSH_B64="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
