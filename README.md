@@ -1,24 +1,17 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# 📰 GoNgaji CMS Article
 
-## Getting Started
+CMS & manajemen artikel untuk ekosistem **GoNgaji** berbasis **Next.js**, **TypeScript**, dan **PrimeReact (Sakai React)**.
 
-First, run the development server:
+## ✨ Fitur & Tech Stack
+- ⚛️ **Next.js 13** + **React 18** + **TypeScript**
+- 🎨 **PrimeReact** & **PrimeFlex** UI components + **PrimeIcons**
+- ✍️ **Quill** rich text editor untuk penulisan artikel
+- 📊 **Chart.js** untuk visualisasi data
+- 🔄 **TanStack React Query** & **Axios** untuk data fetching
 
+## 🚀 Menjalankan Project
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
--   [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
--   [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Buka [http://localhost:3000](http://localhost:3000) di browser.
